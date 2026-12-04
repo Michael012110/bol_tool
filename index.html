@@ -159,8 +159,7 @@ __pk("useSession");
     function coalesceReading(show) {
       var shownAt = 0;
       var timer = null;
-      // Bumped by every show and every cancel, so a leading-edge show queued
-      // before either stands down.
+      // Epoch cancels queued leading-edge microtasks after a show or cancel.
       var epoch = 0;
       var queued = false;
       function fire() {
@@ -192,11 +191,6 @@ __pk("useSession");
         }
       };
     }
-    // Runs build, which turns an action's arguments into what the action
-    // sends, and hands back what it returns as a Result. A throw while it
-    // builds (JSON.stringify meeting a circular object or a BigInt) comes from
-    // the caller's arguments, so it is an input failure naming the action
-    // rather than a throw before any Result exists.
     function sendable(action, build) {
       try {
         return ok(build());
@@ -235,6 +229,7 @@ __pk("useSession");
     function arrivalTime() {
       return typeof W.__puttyReplayArrival === 'number' ? W.__puttyReplayArrival : W.performance.now();
     }
+    // Snaps bursty notification arrival times onto the device sample grid.
     function sampleClock(knownPeriodMs) {
       var stamp = null;
       var recent = [];
@@ -272,8 +267,6 @@ __pk("useSession");
       stamped.sampledAt = sampledAt;
       return stamped;
     }
-    // Every field equal, at every depth, with each sampledAt left out: a
-    // nested reading carries one of its own.
     function sameFields(a, b) {
       if (a === b) return true;
       if (Array.isArray(a) && Array.isArray(b)) {
@@ -312,6 +305,7 @@ __pk("useSession");
       out.samples = held.list();
       return out;
     }
+    // Keeps stable function identities across renders while forwarding calls to the newest render.
     function useStableFunctions(fresh) {
       var box = W.React.useRef(null);
       if (box.current === null) box.current = { newest: fresh, stable: {} };
@@ -402,8 +396,8 @@ __pk("useSession");
     W.__puttyDestroyMedia = runDestroyMedia;
     W.__puttyHooks = { ok: ok, fail: fail, err: err, fetchResult: fetchResult, guard: guard, hookError: hookError, coalesceReading: coalesceReading, arrivalTime: arrivalTime, sampleClock: sampleClock, stampReading: stampReading, sampleWindow: sampleWindow, withSamples: withSamples, useStableFunctions: useStableFunctions, sendable: sendable, cachedAction: cachedAction, checkGesture: checkGesture, withGestureBudget: withGestureBudget, onDestroyMedia: onDestroyMedia };
   })(window);
-(function(e){let t={entries:new Map,seen:{version:e.__PLAYGROUND_RENDER_VERSION__??null,keys:new Set},byName:new Map};e.__puttyImperativeResources=t;let r=e=>{let t=new Map;e.entries.forEach(function(e,r){null!==e.name&&"disposed"!==e.phase&&t.set(e.name,r)}),e.byName=t},n=t=>{if("disposed"===t.phase)return;t.phase="disposed",t.controller.abort();let r=e.__puttyCurrentResourceSignal??null;e.__puttyCurrentResourceSignal=t.controller.signal;try{t.destroy(t.value)}finally{e.__puttyCurrentResourceSignal=r}},s=(e,t,r)=>{try{n(r)}catch(e){console.warn("useImperativeResource destroy threw:",e)}e.entries.delete(t)};e.addEventListener("beforeunload",function(){t.entries.forEach(function(e){try{n(e)}catch{}}),t.entries.clear()}),e.__puttyImperativeResourcesSweep=function(){let t=e.__puttyImperativeResources;if(!t)return;let n=e.__PLAYGROUND_RENDER_VERSION__??null,i=t.seen.version===n?t.seen.keys:new Set;t.entries.forEach(function(e,r){i.has(r)?e.phase="confirmed":s(t,r,e)}),r(t),t.seen={version:n,keys:new Set}},e.__puttyImperativeResourcesResetToLastGood=function(){let t=e.__puttyImperativeResources;t&&(t.entries.forEach(function(e,r){"confirmed"!==e.phase&&s(t,r,e)}),r(t),t.seen={version:e.__PLAYGROUND_RENDER_VERSION__??null,keys:new Set})},e.useImperativeResource=function(r,n,s){let i,o="object"==typeof s&&null!==s?s:{},a="string"==typeof o.source?o.source:r.toString(),l="string"==typeof o.name?o.name:null,c=e.__PLAYGROUND_RENDER_VERSION__??null;t.seen.version!==c&&(t.seen={version:c,keys:new Set}),t.seen.keys.add(a);let u=t.entries.get(a);if(u&&"disposed"!==u.phase)return u.value;let d=null;if(null!==l){let e=t.byName.get(l);if(void 0!==e&&e!==a){let r=t.entries.get(e);r&&"disposed"!==r.phase&&(d=r.value)}}let h=new AbortController,p=e.__puttyCurrentResourceSignal??null;e.__puttyCurrentResourceSignal=h.signal;try{i=r(h.signal,d)}finally{e.__puttyCurrentResourceSignal=p}return t.entries.set(a,{phase:"tentative",value:i,destroy:n,controller:h,name:l}),null!==l&&t.byName.set(l,a),i}})(window);
-(function(e){let t="useSession";if(e.__puttySessions&&"function"==typeof e[t])return;let r=e.__puttyHooks,n=new Map;e.__puttySessions=n;let s=e=>null!==e&&"object"==typeof e&&!Array.isArray(e)&&Object.getPrototypeOf(e)===Object.prototype,i=e=>s(e)&&"boolean"==typeof e.ok&&(e.ok?"value"in e:s(e.error)),o=e=>{e.shownState=e.hasSampleStream?Object.assign({},e.state,{reading:null===e.reading?null:r.withSamples(e.reading,e.samples)}):e.state},a=e=>Object.assign({},e.shownState,{status:e.status,error:e.error}),l=e=>{e.snapshot=a(e),e.subscribers.forEach(function(e){try{e()}catch(e){console.warn("useSession subscriber failed:",e)}})},c=(e,t)=>{if(e.controller.signal.aborted)try{t()}catch(e){console.warn("useSession late bind cleanup threw:",e)}else e.cleanups.push(t)},u=e=>{if(!e)return Promise.resolve();e.controller.abort();let t=[];for(let r=0;r<e.cleanups.length;r++)try{let n=e.cleanups[r]();n&&"function"==typeof n.then&&t.push(Promise.resolve(n).catch(function(e){console.warn("useSession async bind cleanup failed:",e)}))}catch(e){console.warn("useSession bind cleanup threw:",e)}return(e.cleanups.length=0,0===t.length)?Promise.resolve():Promise.race([Promise.allSettled(t).then(function(){}),new Promise(function(e){setTimeout(e,500)})])},d=async t=>{if(null===t||"object"!=typeof t)return;let r=t.readable;if(!r||"object"!=typeof r)return;let n=e.performance.now()+250;for(;!0===r.locked&&e.performance.now()<n;)await new Promise(function(e){setTimeout(e,10)})},h=(e,t)=>({signal:t,setState:function(r,n){t.aborted||e.setState(r,n)},pushSample:function(n){if(t.aborted)return null;let i=null!==e.eventStamp?e.eventStamp:e.clock(r.arrivalTime());if(null==n)return null;e.hasSampleStream=!0;let o=r.stampReading(n,i),a=((e,t)=>{if(!s(e)||!s(t))return t;let r=Object.keys(t),n=!1;for(let s=0;s<r.length;s++){let i=r[s];if(!Object.is(e[i],t[i])){n=!0;break}}return n?Object.assign({},e,t):e})(e.reading,o);return a!==e.reading&&(e.reading=a,e.state=Object.assign({},e.state,{reading:a}),e.samples.add(o),e.gate.changed()),e.sampleListeners.forEach(function(e){try{e(o)}catch(e){console.warn("useSession subscribe() callback threw:",e)}}),o},emit:function(r,...n){if(!t.aborted){var s;let t;s=String(r),t=0===s.length||0===s.indexOf("on")?null:"on"+s.charAt(0).toUpperCase()+s.slice(1),e.callerRefs.forEach(function(e){let r=e.current;if(!r)return;let i=r[s];if("function"!=typeof i&&t&&(i=r[t]),"function"==typeof i)try{i(...n)}catch(e){console.warn("useSession callback "+s+" threw:",e)}})}}}),p=(e,t)=>{let n=e.latestSpec,s=n&&n.disconnect;if(null===t||"function"!=typeof s)return Promise.resolve(r.ok(null));try{return Promise.resolve(s(t)).then(function(){return r.ok(null)},function(e){let t=e&&e.message||String(e);return console.warn("useSession disconnect failed:",e),r.fail(r.err("sdk",null,t))})}catch(t){let e=t instanceof Error?t.message:String(t);return console.warn("useSession disconnect threw:",t),Promise.resolve(r.fail(r.err("sdk",null,e)))}},f=new WeakMap,g=(e,t,n)=>{let i=e.epoch,o=e.handle,a=()=>e.epoch!==i||"connected"!==e.status||e.handle!==o||null===o;e.bindChain=e.bindChain.then(async function(){let i,l,p;if(a()||e.activeBind&&e.activeBind.handle===o&&e.activeBind.source===n&&!e.activeBind.controller.signal.aborted)return;let g=e.activeBind;if(e.activeBind=null,await u(g),await d(o),a())return;let m={handle:o,source:n,controller:new AbortController,cleanups:[]};e.activeBind=m;let y=(i=[],l=new Set,(p=e=>{if(!(null===e||"object"!=typeof e||l.has(e))){if(l.add(e),"function"==typeof e.addEventListener&&"function"==typeof e.removeEventListener){if("function"==typeof e.startNotifications)return void i.push({target:e,event:"characteristicvaluechanged"});if("function"==typeof e.sendReport)return void i.push({target:e,event:"inputreport"})}if(s(e)){let t=Object.values(e);for(let e=0;e<t.length;e++)p(t[e])}else if(Array.isArray(e))for(let t=0;t<e.length;t++)p(e[t])}})(o),i);for(let t=0;t<y.length;t++){let n=y[t],s=f.get(n.target);s||(s=r.sampleClock(null),f.set(n.target,s));let i=()=>{let t=++e.eventSeq;e.eventStamp=s(r.arrivalTime()),queueMicrotask(function(){e.eventSeq===t&&(e.eventStamp=null)})};n.target.addEventListener(n.event,i),c(m,()=>n.target.removeEventListener(n.event,i))}let w=h(e,m.controller.signal);try{let e=t(o,w);"function"==typeof e?c(m,e):e&&"function"==typeof e.then&&Promise.resolve(e).then(function(e){"function"==typeof e&&c(m,e)},function(e){console.warn("useSession async bind rejected:",e)})}catch(e){console.warn("useSession bind threw:",e)}})};r.onDestroyMedia(()=>{n.forEach(function(e){e&&(null!==e.handle||null!==e.activeBind||null!==e.connectPromise)&&e.disconnect()})}),e[t]=function(c,f,m,y){let w=e.React;if(!w)throw Error("useSession requires window.React");let v=w.useRef,b=w.useEffect,k=w.useSyncExternalStore,S=w.useMemo,_=String(c||"default"),x=s(f)?f:null,E=s(m)?m:null,R=((i,c)=>{let f=n.get(i);if(f){if(c){let e=!1,t=Object.keys(c);for(let r=0;r<t.length;r++){let n=t[r];"status"!==n&&"error"!==n&&(n in f.state||(f.state[n]=c[n],f.shownState[n]=c[n],e=!0))}e&&(f.snapshot=a(f))}}else{let m=c?Object.assign({},c):{};delete m.status,delete m.error,(f={key:i,status:"idle",error:null,handle:null,epoch:0,autoTried:!1,connectController:null,connectPromise:null,state:m,shownState:Object.assign({},m),reading:"reading"in m?m.reading:null,hasSampleStream:!1,samples:r.sampleWindow(),clock:r.sampleClock(null),eventStamp:null,eventSeq:0,snapshot:{},subscribers:new Set,sampleListeners:new Set,callerRefs:new Set,latestSpec:null,latestBindSource:"",activeBind:null,bindChain:Promise.resolve(),gate:{changed(){},cancel(){}},setState(e,t){let r;if("function"==typeof e)try{r=e(f.state)}catch(e){console.warn("useSession setState updater threw:",e);return}else r=e;if(!s(r))return;let n=!1,i=Object.assign({},f.state),a=Object.keys(r);for(let e=0;e<a.length;e++){let t=a[e];"status"!==t&&"error"!==t&&(Object.is(i[t],r[t])||(i[t]=r[t],n=!0))}n&&(f.state=i,t&&t.coalesce?f.gate.changed():(f.gate.cancel(),o(f),l(f)))},subscribe:e=>(f.subscribers.add(e),function(){f.subscribers.delete(e)}),subscribeSamples:e=>(f.sampleListeners.add(e),function(){f.sampleListeners.delete(e)}),getSnapshot:()=>f.snapshot,connect(...n){let s=f.latestSpec,o=s&&s.connect;if("function"!=typeof o)return Promise.resolve(r.fail(r.err("input",null,'useSession("'+i+'") has no connect() function.')));if("connected"===f.status&&null!==f.handle)return Promise.resolve(r.ok(f.handle));if("connecting"===f.status&&f.connectPromise)return f.connectPromise;let a=!!(s&&!0===s.auto);if(!a){let e=r.checkGesture(t,"connect","session-connect-gesture");if(e)return console.warn(e.message),Promise.resolve(r.fail(r.err("input",null,e.message)))}let c=++f.epoch,u=new AbortController;f.connectController=u,f.status="connecting",f.error=null,l(f);let d=()=>{try{return Promise.resolve(o.apply(null,[h(f,u.signal),...n]))}catch(e){return Promise.reject(e)}},m=(a?d():r.withGestureBudget(d)).then(function(e){if(f.connectController===u&&(f.connectController=null),u.abort(),f.epoch!==c)return null!=e&&!1!==e&&p(f,e),r.fail(r.err("unavailable",null,"Connection superseded."));if(f.connectPromise=null,null==e||!1===e)return f.status="idle",f.error=null,l(f),r.fail(r.err("input",null,"No device or session opened."));f.handle!==e&&(f.clock=r.sampleClock(null),f.eventStamp=null),f.handle=e,f.status="connected",f.error=null;let t=f.latestSpec;return t&&"function"==typeof t.bind&&g(f,t.bind,f.latestBindSource||String(t.bind)),l(f),r.ok(e)},function(t){if(f.connectController===u&&(f.connectController=null),u.abort(),f.epoch!==c)return r.fail(r.err("unavailable",null,"Connection superseded."));f.connectPromise=null;let n=t&&t.name||"",s=t&&t.message||String(t),i="TypeError"===n&&/requestDevice|requestPort|requestMIDIAccess/.test(s)?!1===e.isSecureContext?"Hardware connections require HTTPS or localhost.":"This hardware connection is not supported in this browser. Open this page in Chrome or Edge.":s;return"NotFoundError"===n&&/cancel(?:l)?ed|no (?:port|device) selected/i.test(s)||"AbortError"===n?(f.status="idle",f.error=null,l(f),r.fail(r.err("input",null,i))):(f.status="error",f.error=i,l(f),r.fail(r.err("NotFoundError"===n?"unavailable":"NotAllowedError"===n||"SecurityError"===n?"input":"sdk",null,i)))});return f.connectPromise=m,m},disconnect(){let e=f.handle,t=f.activeBind,r=f.connectController;f.epoch+=1,f.autoTried=!0,f.connectController=null,f.connectPromise=null,f.gate.cancel(),f.activeBind=null,f.handle=null,f.eventStamp=null,f.status="idle",f.error=null,r&&r.abort(),t&&t.controller.abort(),f.hasSampleStream&&(f.reading=null,f.samples.clear(),f.state=Object.assign({},f.state,{reading:null})),o(f),l(f);let n=f.bindChain.then(async function(){return await u(t),await d(e),p(f,e)});return f.bindChain=n.then(function(){},function(){}),n}}).gate=r.coalesceReading(function(){o(f),l(f)}),f.snapshot=a(f),n.set(i,f)}return f})(_,x&&s(x.initial)?x.initial:null),T=x&&"function"==typeof x.bind?x.bind:null,C=s(y)&&"string"==typeof y.bindSource?y.bindSource:null,A=T?C??String(T):"";x&&(R.latestSpec=x,R.latestBindSource=A);let O=v(E);O.current=E,b(function(){return R.callerRefs.add(O),function(){R.callerRefs.delete(O)}},[R]);let I="connected"===R.status&&null!==R.handle;b(function(){I&&T&&g(R,T,A)},[R,I,A]);let P=!!(x&&!0===x.auto);b(function(){P&&"idle"===R.status&&!R.autoTried&&(R.autoTried=!0,R.connect())},[R,P]);let N=k(R.subscribe,R.getSnapshot),D=x&&s(x.actions)?x.actions:null,M={connect:function(...e){return R.connect(...e)},disconnect:function(){return R.disconnect()},setState:function(e,t){R.setState(e,s(t)?t:null)},subscribe:function(e){return"function"!=typeof e?function(){}:R.subscribeSamples(e)}};if(D){let e=Object.keys(D);for(let t=0;t<e.length;t++){let n=e[t];"connect"!==n&&"disconnect"!==n&&"setState"!==n&&"subscribe"!==n&&"function"==typeof D[n]&&(M[n]=function(...e){if("connected"!==R.status||null===R.handle)return Promise.resolve(r.fail(r.err("unavailable",null,'Session "'+_+'" is not connected.')));let t=(R.latestSpec&&s(R.latestSpec.actions)?R.latestSpec.actions:D)[n];if("function"!=typeof t)return Promise.resolve(r.fail(r.err("input",null,'Unknown session action "'+n+'".')));try{let n=t(R.handle,...e);return Promise.resolve(n).then(function(e){return i(e)?e:r.ok(void 0===e?null:e)},function(e){let t=e&&e.message||String(e);return r.fail(r.err("sdk",null,t))})}catch(t){let e=t instanceof Error?t.message:String(t);return Promise.resolve(r.fail(r.err("sdk",null,e)))}})}}let L=v(null);null===L.current&&(L.current={latest:M,stable:{},sig:"",current:{}});let j=L.current;j.latest=M;let K=Object.keys(M).sort(),U=K.join("\0");if(j.sig!==U){let e={};for(let t=0;t<K.length;t++){let n=K[t];j.stable[n]||(j.stable[n]=function(...e){let t=j.latest[n];return"function"!=typeof t?Promise.resolve(r.fail(r.err("input",null,'Unknown session action "'+n+'".'))):t(...e)}),e[n]=j.stable[n]}j.sig=U,j.current=e}let $=j.current;return S(function(){return Object.assign({},N,$)},[N,$])}})(window);
+(function(e){let t={entries:new Map,seen:{version:e.__PLAYGROUND_RENDER_VERSION__??null,keys:new Set},byName:new Map};e.__puttyImperativeResources=t;let r=e=>{let t=new Map;e.entries.forEach(function(e,r){null!==e.name&&"disposed"!==e.phase&&t.set(e.name,r)}),e.byName=t},n=t=>{if("disposed"===t.phase)return;t.phase="disposed",t.controller.abort();let r=e.__puttyCurrentResourceSignal??null;e.__puttyCurrentResourceSignal=t.controller.signal;try{t.destroy(t.value)}finally{e.__puttyCurrentResourceSignal=r}},s=(e,t,r)=>{try{n(r)}catch(e){console.warn("useImperativeResource destroy threw:",e)}e.entries.delete(t)};e.addEventListener("beforeunload",function(){t.entries.forEach(function(e){try{n(e)}catch{}}),t.entries.clear()}),e.__puttyImperativeResourcesSweep=function(){let t=e.__puttyImperativeResources;if(!t)return;let n=e.__PLAYGROUND_RENDER_VERSION__??null,i=t.seen.version===n?t.seen.keys:new Set;t.entries.forEach(function(e,r){i.has(r)?e.phase="confirmed":s(t,r,e)}),r(t),t.seen={version:n,keys:new Set}},e.__puttyImperativeResourcesResetToLastGood=function(){let t=e.__puttyImperativeResources;t&&(t.entries.forEach(function(e,r){"confirmed"!==e.phase&&s(t,r,e)}),r(t),t.seen={version:e.__PLAYGROUND_RENDER_VERSION__??null,keys:new Set})},e.useImperativeResource=function(r,n,s){let i,o="object"==typeof s&&null!==s?s:{},a="string"==typeof o.source?o.source:r.toString(),l="string"==typeof o.name?o.name:null,u=e.__PLAYGROUND_RENDER_VERSION__??null;t.seen.version!==u&&(t.seen={version:u,keys:new Set}),t.seen.keys.add(a);let c=t.entries.get(a);if(c&&"disposed"!==c.phase)return c.value;let d=null;if(null!==l){let e=t.byName.get(l);if(void 0!==e&&e!==a){let r=t.entries.get(e);r&&"disposed"!==r.phase&&(d=r.value)}}let h=new AbortController,p=e.__puttyCurrentResourceSignal??null;e.__puttyCurrentResourceSignal=h.signal;try{i=r(h.signal,d)}finally{e.__puttyCurrentResourceSignal=p}return t.entries.set(a,{phase:"tentative",value:i,destroy:n,controller:h,name:l}),null!==l&&t.byName.set(l,a),i}})(window);
+(function(e){let t="useSession";if(e.__puttySessions&&"function"==typeof e[t])return;let r=e.__puttyHooks,n=new Map;e.__puttySessions=n;let s=e=>null!==e&&"object"==typeof e&&!Array.isArray(e)&&Object.getPrototypeOf(e)===Object.prototype,i=e=>s(e)&&"boolean"==typeof e.ok&&(e.ok?"value"in e:s(e.error)),o=e=>{e.shownState=e.hasSampleStream?Object.assign({},e.state,{reading:null===e.reading?null:r.withSamples(e.reading,e.samples)}):e.state},a=e=>Object.assign({},e.shownState,{status:e.status,error:e.error}),l=e=>{e.snapshot=a(e),e.subscribers.forEach(function(e){try{e()}catch(e){console.warn("useSession subscriber failed:",e)}})},u=(e,t)=>{if(e.controller.signal.aborted)try{t()}catch(e){console.warn("useSession late bind cleanup threw:",e)}else e.cleanups.push(t)},c=e=>{if(!e)return Promise.resolve();e.controller.abort();let t=[];for(let r=0;r<e.cleanups.length;r++)try{let n=e.cleanups[r]();n&&"function"==typeof n.then&&t.push(Promise.resolve(n).catch(function(e){console.warn("useSession async bind cleanup failed:",e)}))}catch(e){console.warn("useSession bind cleanup threw:",e)}return(e.cleanups.length=0,0===t.length)?Promise.resolve():Promise.race([Promise.allSettled(t).then(function(){}),new Promise(function(e){setTimeout(e,500)})])},d=async t=>{if(null===t||"object"!=typeof t)return;let r=t.readable;if(!r||"object"!=typeof r)return;let n=e.performance.now()+250;for(;!0===r.locked&&e.performance.now()<n;)await new Promise(function(e){setTimeout(e,10)})},h=(e,t)=>({signal:t,setState:function(r,n){t.aborted||e.setState(r,n)},pushSample:function(n){if(t.aborted)return null;let i=null!==e.eventStamp?e.eventStamp:e.clock(r.arrivalTime());if(null==n)return null;e.hasSampleStream=!0;let o=r.stampReading(n,i),a=((e,t)=>{if(!s(e)||!s(t))return t;let r=Object.keys(t),n=!1;for(let s=0;s<r.length;s++){let i=r[s];if(!Object.is(e[i],t[i])){n=!0;break}}return n?Object.assign({},e,t):e})(e.reading,o);return a!==e.reading&&(e.reading=a,e.state=Object.assign({},e.state,{reading:a}),e.samples.add(o),e.gate.changed()),e.sampleListeners.forEach(function(e){try{e(o)}catch(e){console.warn("useSession subscribe() callback threw:",e)}}),o},emit:function(r,...n){if(!t.aborted){var s;let t;s=String(r),t=0===s.length||0===s.indexOf("on")?null:"on"+s.charAt(0).toUpperCase()+s.slice(1),e.callerRefs.forEach(function(e){let r=e.current;if(!r)return;let i=r[s];if("function"!=typeof i&&t&&(i=r[t]),"function"==typeof i)try{i(...n)}catch(e){console.warn("useSession callback "+s+" threw:",e)}})}}}),p=(e,t)=>{let n=e.latestSpec,s=n&&n.disconnect;if(null===t||"function"!=typeof s)return Promise.resolve(r.ok(null));try{return Promise.resolve(s(t)).then(function(){return r.ok(null)},function(e){let t=e&&e.message||String(e);return console.warn("useSession disconnect failed:",e),r.fail(r.err("sdk",null,t))})}catch(t){let e=t instanceof Error?t.message:String(t);return console.warn("useSession disconnect threw:",t),Promise.resolve(r.fail(r.err("sdk",null,e)))}},f=new WeakMap,g=(e,t,n)=>{let i=e.epoch,o=e.handle,a=()=>e.epoch!==i||"connected"!==e.status||e.handle!==o||null===o;e.bindChain=e.bindChain.then(async function(){let i,l,p;if(a()||e.activeBind&&e.activeBind.handle===o&&e.activeBind.source===n&&!e.activeBind.controller.signal.aborted)return;let g=e.activeBind;if(e.activeBind=null,await c(g),await d(o),a())return;let m={handle:o,source:n,controller:new AbortController,cleanups:[]};e.activeBind=m;let y=(i=[],l=new Set,(p=e=>{if(!(null===e||"object"!=typeof e||l.has(e))){if(l.add(e),"function"==typeof e.addEventListener&&"function"==typeof e.removeEventListener){if("function"==typeof e.startNotifications)return void i.push({target:e,event:"characteristicvaluechanged"});if("function"==typeof e.sendReport)return void i.push({target:e,event:"inputreport"})}if(s(e)){let t=Object.values(e);for(let e=0;e<t.length;e++)p(t[e])}else if(Array.isArray(e))for(let t=0;t<e.length;t++)p(e[t])}})(o),i);for(let t=0;t<y.length;t++){let n=y[t],s=f.get(n.target);s||(s=r.sampleClock(null),f.set(n.target,s));let i=()=>{let t=++e.eventSeq;e.eventStamp=s(r.arrivalTime()),queueMicrotask(function(){e.eventSeq===t&&(e.eventStamp=null)})};n.target.addEventListener(n.event,i),u(m,()=>n.target.removeEventListener(n.event,i))}let v=h(e,m.controller.signal);try{let e=t(o,v);"function"==typeof e?u(m,e):e&&"function"==typeof e.then&&Promise.resolve(e).then(function(e){"function"==typeof e&&u(m,e)},function(e){console.warn("useSession async bind rejected:",e)})}catch(e){console.warn("useSession bind threw:",e)}})};r.onDestroyMedia(()=>{n.forEach(function(e){e&&(null!==e.handle||null!==e.activeBind||null!==e.connectPromise)&&e.disconnect()})}),e[t]=function(u,f,m,y){let v=e.React;if(!v)throw Error("useSession requires window.React");let w=v.useRef,b=v.useEffect,k=v.useSyncExternalStore,S=v.useMemo,_=String(u||"default"),x=s(f)?f:null,E=s(m)?m:null,R=((i,u)=>{let f=n.get(i);if(f){if(u){let e=!1,t=Object.keys(u);for(let r=0;r<t.length;r++){let n=t[r];"status"!==n&&"error"!==n&&(n in f.state||(f.state[n]=u[n],f.shownState[n]=u[n],e=!0))}e&&(f.snapshot=a(f))}}else{let m=u?Object.assign({},u):{};delete m.status,delete m.error,(f={key:i,status:"idle",error:null,handle:null,epoch:0,autoTried:!1,connectController:null,connectPromise:null,state:m,shownState:Object.assign({},m),reading:"reading"in m?m.reading:null,hasSampleStream:!1,samples:r.sampleWindow(),clock:r.sampleClock(null),eventStamp:null,eventSeq:0,snapshot:{},subscribers:new Set,sampleListeners:new Set,callerRefs:new Set,latestSpec:null,latestBindSource:"",activeBind:null,bindChain:Promise.resolve(),gate:{changed(){},cancel(){}},setState(e,t){let r;if("function"==typeof e)try{r=e(f.state)}catch(e){console.warn("useSession setState updater threw:",e);return}else r=e;if(!s(r))return;let n=!1,i=Object.assign({},f.state),a=Object.keys(r);for(let e=0;e<a.length;e++){let t=a[e];"status"!==t&&"error"!==t&&(Object.is(i[t],r[t])||(i[t]=r[t],n=!0))}n&&(f.state=i,t&&t.coalesce?f.gate.changed():(f.gate.cancel(),o(f),l(f)))},subscribe:e=>(f.subscribers.add(e),function(){f.subscribers.delete(e)}),subscribeSamples:e=>(f.sampleListeners.add(e),function(){f.sampleListeners.delete(e)}),getSnapshot:()=>f.snapshot,connect(...n){let s=f.latestSpec,o=s&&s.connect;if("function"!=typeof o)return Promise.resolve(r.fail(r.err("input",null,'useSession("'+i+'") has no connect() function.')));if("connected"===f.status&&null!==f.handle)return Promise.resolve(r.ok(f.handle));if("connecting"===f.status&&f.connectPromise)return f.connectPromise;let a=!!(s&&!0===s.auto);if(!a){let e=r.checkGesture(t,"connect","session-connect-gesture");if(e)return console.warn(e.message),Promise.resolve(r.fail(r.err("input",null,e.message)))}let u=++f.epoch,c=new AbortController;f.connectController=c,f.status="connecting",f.error=null,l(f);let d=()=>{try{return Promise.resolve(o.apply(null,[h(f,c.signal),...n]))}catch(e){return Promise.reject(e)}},m=(a?d():r.withGestureBudget(d)).then(function(e){if(f.connectController===c&&(f.connectController=null),c.abort(),f.epoch!==u)return null!=e&&!1!==e&&p(f,e),r.fail(r.err("unavailable",null,"Connection superseded."));if(f.connectPromise=null,null==e||!1===e)return f.status="idle",f.error=null,l(f),r.fail(r.err("input",null,"No device or session opened."));f.handle!==e&&(f.clock=r.sampleClock(null),f.eventStamp=null),f.handle=e,f.status="connected",f.error=null;let t=f.latestSpec;return t&&"function"==typeof t.bind&&g(f,t.bind,f.latestBindSource||String(t.bind)),l(f),r.ok(e)},function(t){if(f.connectController===c&&(f.connectController=null),c.abort(),f.epoch!==u)return r.fail(r.err("unavailable",null,"Connection superseded."));f.connectPromise=null;let n=t&&t.name||"",s=t&&t.message||String(t),i="TypeError"===n&&/requestDevice|requestPort|requestMIDIAccess/.test(s)?!1===e.isSecureContext?"Hardware connections require HTTPS or localhost.":"This hardware connection is not supported in this browser. Open this page in Chrome or Edge.":s;return"NotFoundError"===n&&/cancel(?:l)?ed|no (?:port|device) selected/i.test(s)||"AbortError"===n?(f.status="idle",f.error=null,l(f),r.fail(r.err("input",null,i))):(f.status="error",f.error=i,l(f),r.fail(r.err("NotFoundError"===n?"unavailable":"NotAllowedError"===n||"SecurityError"===n?"input":"sdk",null,i)))});return f.connectPromise=m,m},disconnect(){let e=f.handle,t=f.activeBind,r=f.connectController;f.epoch+=1,f.autoTried=!0,f.connectController=null,f.connectPromise=null,f.gate.cancel(),f.activeBind=null,f.handle=null,f.eventStamp=null,f.status="idle",f.error=null,r&&r.abort(),t&&t.controller.abort(),f.hasSampleStream&&(f.reading=null,f.samples.clear(),f.state=Object.assign({},f.state,{reading:null})),o(f),l(f);let n=f.bindChain.then(async function(){return await c(t),await d(e),p(f,e)});return f.bindChain=n.then(function(){},function(){}),n}}).gate=r.coalesceReading(function(){o(f),l(f)}),f.snapshot=a(f),n.set(i,f)}return f})(_,x&&s(x.initial)?x.initial:null),C=x&&"function"==typeof x.bind?x.bind:null,T=s(y)&&"string"==typeof y.bindSource?y.bindSource:null,A=C?T??String(C):"";x&&(R.latestSpec=x,R.latestBindSource=A);let I=w(E);I.current=E,b(function(){return R.callerRefs.add(I),function(){R.callerRefs.delete(I)}},[R]);let O="connected"===R.status&&null!==R.handle;b(function(){O&&C&&g(R,C,A)},[R,O,A]);let P=!!(x&&!0===x.auto);b(function(){P&&"idle"===R.status&&!R.autoTried&&(R.autoTried=!0,R.connect())},[R,P]);let N=k(R.subscribe,R.getSnapshot),D=x&&s(x.actions)?x.actions:null,M={connect:function(...e){return R.connect(...e)},disconnect:function(){return R.disconnect()},setState:function(e,t){R.setState(e,s(t)?t:null)},subscribe:function(e){return"function"!=typeof e?function(){}:R.subscribeSamples(e)}};if(D){let e=Object.keys(D);for(let t=0;t<e.length;t++){let n=e[t];"connect"!==n&&"disconnect"!==n&&"setState"!==n&&"subscribe"!==n&&"function"==typeof D[n]&&(M[n]=function(...e){if("connected"!==R.status||null===R.handle)return Promise.resolve(r.fail(r.err("unavailable",null,'Session "'+_+'" is not connected.')));let t=(R.latestSpec&&s(R.latestSpec.actions)?R.latestSpec.actions:D)[n];if("function"!=typeof t)return Promise.resolve(r.fail(r.err("input",null,'Unknown session action "'+n+'".')));try{let n=t(R.handle,...e);return Promise.resolve(n).then(function(e){return i(e)?e:r.ok(void 0===e?null:e)},function(e){let t=e&&e.message||String(e);return r.fail(r.err("sdk",null,t))})}catch(t){let e=t instanceof Error?t.message:String(t);return Promise.resolve(r.fail(r.err("sdk",null,e)))}})}}let L=w(null);null===L.current&&(L.current={latest:M,stable:{},sig:"",current:{}});let j=L.current;j.latest=M;let K=Object.keys(M).sort(),U=K.join("\0");if(j.sig!==U){let e={};for(let t=0;t<K.length;t++){let n=K[t];j.stable[n]||(j.stable[n]=function(...e){let t=j.latest[n];return"function"!=typeof t?Promise.resolve(r.fail(r.err("input",null,'Unknown session action "'+n+'".'))):t(...e)}),e[n]=j.stable[n]}j.sig=U,j.current=e}let $=j.current;return S(function(){return Object.assign({},N,$)},[N,$])}})(window);
 window["useLocalStorage"] = (function useLocalStorage(key, defaultValue) {
     var React = window.React;
     var fullKey = "_putty_" + key;
@@ -450,14 +444,6 @@ window["usePresence"] = (function usePresence() { return snapshot; });})();</scr
     var MIME_TYPES = ["image/png","image/jpeg","image/webp","image/gif","application/pdf","text/csv","application/json","text/plain","text/markdown","audio/mpeg","audio/wav","audio/ogg","audio/aac","audio/flac","audio/mp4","video/webm","video/mp4","audio/webm","audio/x-m4a"];
     var APP_PREFIX = 'app/';
 
-    // The ONE address builder in the runtime. `window.asset` is installed as a
-    // raw fragment after this module, so it is there by the time an app renders
-    // and calling it keeps a key resolving to the same bytes everywhere.
-    //
-    // A head composed with no project installs no resolver at all. `url`
-    // answers the empty string there and `get` fails, because a hook that
-    // threw would take the app's render down over a fixture with no store
-    // behind it.
     function addressOf(key) {
       var resolve = window.asset;
       return typeof resolve === 'function' ? resolve(key) : '';
@@ -486,8 +472,6 @@ window["usePresence"] = (function usePresence() { return snapshot; });})();</scr
       });
     }
 
-    // The content of one key, shaped by its mime CLASS so an app branches on a
-    // small closed set rather than on a type string.
     function getAsset(key) {
       var K = window.__puttyHooks;
       if (typeof key !== 'string' || key === '') {
@@ -544,27 +528,17 @@ window["usePresence"] = (function usePresence() { return snapshot; });})();</scr
           return K.ok(base);
         });
       }).catch(function(err) {
-        // Every way this can fail after the address resolves: the fetch itself,
-        // res.blob(), blob.text(), and the FileReader behind a data URL. All
-        // four are the bytes not arriving, so all four are one failed Result
-        // naming the key rather than a rejected promise the app never awaited.
         return K.fail(K.err('network', null,
           'Could not read ' + JSON.stringify(key) + ': ' + ((err && err.message) || 'the request failed')));
       });
     }
 
-    // The name half of an `app/<name>` key, or null for any other key. Only
-    // the app's own files can be removed: a turn's file belongs to the history
-    // and a page must not be able to cut one out from under it.
     function appFileName(key) {
       if (typeof key !== 'string' || key.indexOf(APP_PREFIX) !== 0) return null;
       var name = key.slice(APP_PREFIX.length);
       return name === '' || name.indexOf('/') !== -1 ? null : name;
     }
 
-    // What `put` is handed, turned into bytes and a type. The order is the
-    // order of certainty: a data URL states its own type, a Blob carries one,
-    // and only then does the name's extension get a say.
     function resolveBody(data, name) {
       if (typeof data === 'string') {
         var dataUrl = /^data:([^;,]*)[^,]*,/.exec(data);
@@ -587,9 +561,6 @@ window["usePresence"] = (function usePresence() { return snapshot; });})();</scr
         }
         return { blob: data, mimeType: blobType };
       }
-      // Raw bytes are refused rather than JSON-encoded. JSON.stringify turns a
-      // Uint8Array into {"0":12,"1":75,...}, so without this the app would be
-      // told its picture was stored and would get an object of numbers back.
       if (data instanceof ArrayBuffer || ArrayBuffer.isView(data)) {
         return { error: 'put does not take raw bytes. Wrap them in a Blob first, naming the type: new Blob([bytes], { type: "image/png" }). It also takes a data URL, a File, a string, or any JSON value.' };
       }
@@ -628,10 +599,7 @@ window["usePresence"] = (function usePresence() { return snapshot; });})();</scr
         "This app cannot store files here: it is a published view or a downloaded copy, running outside the Putty editor that holds the project. The files the project already has still load; open it in Putty to add or remove one.")));
     }
 
-    // One guarded object for the whole page: nothing here can change, so the
-    // same reference every render keeps it stable in a dependency array. Built
-    // on first call rather than at install time, so the hook kit only has to
-    // exist by the time an app renders.
+    // Build lazily on first call because window.__puttyHooks may install later.
     function assetsResource() {
       if (resource === null) {
         var K = window.__puttyHooks;
@@ -663,12 +631,6 @@ window["useAssets"] = (function useAssets() {
       return refuse();
     }
 
-    // The same two definitions the bridge builds, so an app that spreads
-    // builder.asTool() into a tools list keeps working here unchanged. Both
-    // descriptions are fixed rather than taken from opts: the app's own words
-    // would promise a rewrite this page cannot run. Neither carries an
-    // `instruction` either, because the rules it would put in the request are
-    // about asking for a rewrite, and no rewrite can happen here.
     function asTool() {
       return [
         {
@@ -691,10 +653,7 @@ window["useAssets"] = (function useAssets() {
       ];
     }
 
-    // One guarded object for the whole page. Nothing here can change, so
-    // handing back the same reference every render keeps the resource stable
-    // in a dependency array. It is built on first call rather than at install
-    // time, so the hook kit only has to exist by the time an app renders.
+    // Build lazily on first call because window.__puttyHooks may install later.
     function builderResource() {
       if (resource === null) {
         var K = window.__puttyHooks;
@@ -751,6 +710,10 @@ window["useBuilder"] = (function useBuilder() {
 
   window.registerTool = function(def) {
     if (!def || !def.name) return;
+    if (typeof def.execute !== 'function') {
+      console.warn('app-tools: skipping tool "' + def.name + '" because execute is not a function');
+      return;
+    }
     tools[def.name] = def;
     if (browserMC && typeof browserMC.registerTool === 'function') {
       try {
@@ -792,7 +755,7 @@ window["useExposeTools"] = (function useExposeTools(toolDefs, deps) {
     ref.current = defs;
     var sig = defs.map(function(t) {
       if (!t || !t.name) return '';
-      return t.name + ':' + (t.description || '') + ':' + JSON.stringify(t.inputSchema || t.params || null);
+      return t.name + ':' + (typeof t.execute === 'function' ? 'fn' : 'missing') + ':' + (t.description || '') + ':' + JSON.stringify(t.inputSchema || t.params || null);
     }).join('\0');
 
     React.useEffect(function() {
@@ -800,6 +763,10 @@ window["useExposeTools"] = (function useExposeTools(toolDefs, deps) {
       for (var i = 0; i < ref.current.length; i++) {
         var t = ref.current[i];
         if (!t || !t.name) continue;
+        if (typeof t.execute !== 'function') {
+          console.warn('useExposeTools: skipping tool "' + t.name + '" because execute is not a function');
+          continue;
+        }
         names.push(t.name);
         window.registerTool({
           name: t.name,
@@ -809,6 +776,9 @@ window["useExposeTools"] = (function useExposeTools(toolDefs, deps) {
             return function(args) {
               var current = ref.current.find(function(x) { return x && x.name === toolName; });
               if (!current) return { error: 'Tool not found: ' + toolName };
+              if (typeof current.execute !== 'function') {
+                return { error: 'Tool has no execute function: ' + toolName };
+              }
               return current.execute(args);
             };
           })(t.name)
