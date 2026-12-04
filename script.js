@@ -28913,6 +28913,13 @@ Emitted 'error' event${r2} at:
     const handlePrint = () => {
       window.print();
     };
+    const CyanFill = () => /* @__PURE__ */ jsx("svg", {
+      "aria-hidden": "true",
+      viewBox: "0 0 1 1",
+      preserveAspectRatio: "none",
+      style: { position: "absolute", inset: 0, width: "100%", height: "100%", zIndex: 0, pointerEvents: "none" },
+      children: /* @__PURE__ */ jsx("rect", { width: "1", height: "1", fill: "#7fe2ea" })
+    });
     useExposeTools(
       [
         {
@@ -29005,6 +29012,15 @@ Emitted 'error' event${r2} at:
       [logoUrl]
     );
     return /* @__PURE__ */ jsxs("div", { className: "min-h-screen bg-stone-100 text-stone-900 font-sans", children: [
+      /* @__PURE__ */ jsx("style", { children: `
+        @media print {
+          * {
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+            color-adjust: exact !important;
+          }
+        }
+      ` }),
       /* @__PURE__ */ jsx("header", { className: "print:hidden border-b border-stone-300 bg-white px-6 py-3.5 shadow-sm sticky top-0 z-20", children: /* @__PURE__ */ jsxs("div", { className: "mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4", children: [
         /* @__PURE__ */ jsx("div", { className: "flex items-center gap-3", children: /* @__PURE__ */ jsx("h1", { className: "text-lg font-bold tracking-tight text-stone-900", children: "GOFO Bill of Lading" }) }),
         /* @__PURE__ */ jsx("div", { className: "flex items-center gap-2.5", children: /* @__PURE__ */ jsxs(
@@ -29257,15 +29273,16 @@ Emitted 'error' event${r2} at:
                                 /* @__PURE__ */ jsxs(
                                   "div",
                                   {
-                                    className: "py-1 text-center font-bold text-[13px] tracking-wide",
+                                    className: "relative py-1 text-center font-bold text-[13px] tracking-wide",
                                     style: {
                                       backgroundColor: "#7fe2ea",
                                       color: "#000",
                                       lineHeight: "1.3"
                                     },
                                     children: [
-                                      /* @__PURE__ */ jsx("div", { children: "SHIP" }),
-                                      /* @__PURE__ */ jsx("div", { children: "FROM" })
+                                      /* @__PURE__ */ jsx(CyanFill, {}),
+                                      /* @__PURE__ */ jsx("div", { className: "relative", children: "SHIP" }),
+                                      /* @__PURE__ */ jsx("div", { className: "relative", children: "FROM" })
                                     ]
                                   }
                                 ),
@@ -29315,15 +29332,18 @@ Emitted 'error' event${r2} at:
                               className: "flex flex-col",
                               style: { borderRight: "1.25px solid #4dd0e1" },
                               children: [
-                                /* @__PURE__ */ jsx(
+                                /* @__PURE__ */ jsxs(
                                   "div",
                                   {
-                                    className: "py-1.5 text-center font-bold text-[13px] tracking-wide",
+                                    className: "relative py-1.5 text-center font-bold text-[13px] tracking-wide",
                                     style: {
                                       backgroundColor: "#7fe2ea",
                                       color: "#000"
                                     },
-                                    children: "SHIP TO"
+                                    children: [
+                                      /* @__PURE__ */ jsx(CyanFill, {}),
+                                      /* @__PURE__ */ jsx("span", { className: "relative", children: "SHIP TO" })
+                                    ]
                                   }
                                 ),
                                 /* @__PURE__ */ jsxs("div", { className: "p-3.5 text-[13px] font-sans", children: [
@@ -29362,15 +29382,18 @@ Emitted 'error' event${r2} at:
                         ]
                       }
                     ),
-                    /* @__PURE__ */ jsx(
+                    /* @__PURE__ */ jsxs(
                       "div",
                       {
-                        className: "py-1 text-center font-bold text-[12px] tracking-wider uppercase",
+                        className: "relative py-1 text-center font-bold text-[12px] tracking-wider uppercase",
                         style: {
                           backgroundColor: "#7fe2ea",
                           borderBottom: "1.25px solid #4dd0e1"
                         },
-                        children: "CUSTOMER ORDER INFORMATION"
+                        children: [
+                          /* @__PURE__ */ jsx(CyanFill, {}),
+                          /* @__PURE__ */ jsx("span", { className: "relative", children: "CUSTOMER ORDER INFORMATION" })
+                        ]
                       }
                     ),
                     /* @__PURE__ */ jsxs(
